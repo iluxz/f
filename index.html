@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>F</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #000;
+      color: #fff;
+      font-family: 'Courier New', monospace;
+      overflow: hidden;
+      height: 100vh;
+      cursor: none;
+      user-select: none;
+    }
+
+    /* big F */
+    #bigF {
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 40vw;
+      font-weight: 900;
+      color: #fff;
+      z-index: 10;
+      transition: color 0.1s;
+      text-shadow: 0 0 60px rgba(255,255,255,0.3);
+      pointer-events: none;
+    }
+
+    /* floating F clones */
+    .fClone {
+      position: fixed;
+      font-weight: 900;
+      pointer-events: none;
+      z-index: 5;
+      animation: fFall linear forwards;
+      opacity: 0.8;
+    }
+    @keyframes fFall {
+      0% { transform: translateY(-100px) rotate(0deg) scale(1); opacity: 1; }
+      100% { transform: translateY(110vh) rotate(720deg) scale(0.3); opacity: 0; }
+    }
+
+    /* particles canvas */
+    #particles {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* chaos text */
+    .chaosText {
+      position: fixed;
+      font-family: 'Courier New', monospace;
+      font-weight: bold;
+      pointer-events: none;
+      z-index: 20;
+      animation: chaosPop 0.8s ease-out forwards;
+      text-shadow: 0 0 10px currentColor;
+    }
+    @keyframes chaosPop {
+      0% { transform: scale(0) rotate(-180deg); opacity: 1; }
+      50% { transform: scale(1.5) rotate(10deg); opacity: 1; }
+      100% { transform: scale(0.5) rotate(45deg); opacity: 0; }
+    }
+
+    /* cursor */
+    #cursor {
+      position: fixed;
+      width: 20px; height: 20px;
+      background: #fff;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      mix-blend-mode: difference;
+      transition: transform 0.05s;
+    }
+
+    /* screen shake */
+    .shake {
+      animation: shake 0.3s ease-in-out;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translate(0,0); }
+      20% { transform: translate(-15px, 10px); }
+      40% { transform: translate(12px, -8px); }
+      60% { transform: translate(-8px, -12px); }
+      80% { transform: translate(10px, 8px); }
+    }
+
+    /* invert flash */
+    .invert {
+      filter: invert(1) hue-rotate(180deg);
+    }
+
+    /* F counter */
+    #fCount {
+      position: fixed;
+      top: 20px; left: 20px;
+      font-size: 14px;
+      color: #555;
+      z-index: 100;
+      font-family: 'Courier New', monospace;
+    }
+
+    /* hidden messages */
+    #msg {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      color: #333;
+      z-index: 100;
+      font-family: 'Courier New', monospace;
+      text-align: center;
+    }
+
+    /* rainbow text class */
+    .rainbow {
+      animation: rainbow 0.5s linear infinite;
+    }
+    @keyframes rainbow {
+      0% { color: #ff0000; }
+      16% { color: #ff8800; }
+      33% { color: #ffff00; }
+      50% { color: #00ff00; }
+      66% { color: #0088ff; }
+      83% { color: #8800ff; }
+      100% { color: #ff0000; }
+    }
+
+    /* glitch */
+    .glitch {
+      animation: glitch 0.2s steps(2) infinite;
+    }
+    @keyframes glitch {
+      0% { text-shadow: 5px 0 #f0f, -5px 0 #0ff; }
+      50% { text-shadow: -5px 0 #f0f, 5px 0 #0ff; }
+      100% { text-shadow: 5px 0 #f0f, -5px 0 #0ff; }
+    }
+
+    /* hidden easter egg text */
+    #secret {
+      display: none;
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 18px;
+      color: #ff0000;
+      z-index: 1000;
+      font-family: 'Courier New', monospace;
+      text-align: center;
+      line-height: 1.8;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="particles"></canvas>
+  <div id="bigF">F</div>
+  <div id="cursor"></div>
+  <div id="fCount">F count: 0</div>
+  <div id="msg">press F. or don't. F.</div>
+  <div id="secret">
+    you pressed F 100 times.<br>
+    congratulations.<br><br>
+    this is what F does.<br>
+    nothing.<br>
+    it's just F.
+  </div>
+
+  <script>
+    // ── cursor ──
+    const cursor = document.getElementById('cursor');
+    document.addEventListener('mousemove', e => {
+      cursor.style.left = e.clientX - 10 + 'px';
+      cursor.style.top = e.clientY - 10 + 'px';
+    });
+
+    // ── F counter ──
+    let fCount = 0;
+    const fCountEl = document.getElementById('fCount');
+    const bigF = document.getElementById('bigF');
+    const secret = document.getElementById('secret');
+
+    // ── particle system ──
+    const canvas = document.getElementById('particles');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    window.addEventListener('resize', () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    });
+
+    const particles = [];
+    class Particle {
+      constructor(x, y, color) {
+        this.x = x || Math.random() * canvas.width;
+        this.y = y || Math.random() * canvas.height;
+        this.vx = (Math.random() - 0.5) * 4;
+        this.vy = (Math.random() - 0.5) * 4;
+        this.life = 1;
+        this.color = color || `hsl(${Math.random()*360}, 100%, 50%)`;
+        this.size = Math.random() * 3 + 1;
+      }
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.life -= 0.01;
+      }
+      draw() {
+        ctx.globalAlpha = this.life;
+        ctx.fillStyle = this.color;
+        ctx.fillRect(this.x, this.y, this.size, this.size);
+      }
+    }
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        particles[i].update();
+        particles[i].draw();
+        if (particles[i].life <= 0) particles.splice(i, 1);
+      }
+      requestAnimationFrame(animateParticles);
+    }
+    animateParticles();
+
+    // ── spawn F clone ──
+    const chaosPhrases = [
+      'F', 'FF', 'FFF', 'FFFF', 'f', 'ff', 'fff',
+      'F!', 'F?', 'F.', 'F,', 'F;', 'F:',
+      'FOR REAL', 'F FOR F', 'FUBAR', 'FBI', 'FUN',
+      'FR', 'FR FR', 'facts', 'F in the chat',
+      'imagine', 'F the system', 'F this',
+      'F that', 'F you', 'F me', 'F us',
+      'FFFFFFFF', 'F F F F F', 'F...F...F',
+      'eff', 'effing', 'fork', 'fart',
+      'FORTUNE', 'FAME', 'FATE', 'FIRE',
+      'FROG', 'FISH', 'FAT', 'FINE'
+    ];
+
+    function spawnF() {
+      const el = document.createElement('div');
+      el.className = 'fClone';
+      el.textContent = chaosPhrases[Math.floor(Math.random() * chaosPhrases.length)];
+      el.style.left = Math.random() * 100 + 'vw';
+      el.style.fontSize = (Math.random() * 40 + 10) + 'px';
+      el.style.color = `hsl(${Math.random()*360}, 100%, ${Math.random()*40+60}%)`;
+      el.style.animationDuration = (Math.random() * 2 + 1) + 's';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    // ── chaos text popup ──
+    function chaosText(text, x, y) {
+      const el = document.createElement('div');
+      el.className = 'chaosText';
+      el.textContent = text;
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      el.style.fontSize = (Math.random() * 30 + 14) + 'px';
+      el.style.color = `hsl(${Math.random()*360}, 100%, 60%)`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 800);
+    }
+
+    // ── screen effects ──
+    function screenShake() {
+      document.body.classList.add('shake');
+      setTimeout(() => document.body.classList.remove('shake'), 300);
+    }
+
+    function invertFlash() {
+      document.body.classList.add('invert');
+      setTimeout(() => document.body.classList.remove('invert'), 150);
+    }
+
+    function bigFEffect() {
+      bigF.classList.add('rainbow');
+      setTimeout(() => bigF.classList.remove('rainbow'), 2000);
+    }
+
+    function bigFGlitch() {
+      bigF.classList.add('glitch');
+      setTimeout(() => bigF.classList.remove('glitch'), 500);
+    }
+
+    // ── F press handler ──
+    function pressF(x, y) {
+      fCount++;
+      fCountEl.textContent = `F count: ${fCount}`;
+
+      // spawn particles
+      for (let i = 0; i < 20; i++) {
+        particles.push(new Particle(x, y));
+      }
+
+      // spawn F clones
+      for (let i = 0; i < 3; i++) {
+        setTimeout(spawnF, i * 100);
+      }
+
+      // chaos text
+      chaosText(chaosPhrases[Math.floor(Math.random() * chaosPhrases.length)], x, y);
+
+      // random effects
+      const roll = Math.random();
+      if (roll < 0.2) screenShake();
+      if (roll < 0.1) invertFlash();
+      if (roll < 0.15) bigFEffect();
+      if (roll < 0.1) bigFGlitch();
+
+      // big F size pulse
+      bigF.style.transform = `translate(-50%, -50%) scale(${1 + Math.random() * 0.3})`;
+      setTimeout(() => {
+        bigF.style.transform = 'translate(-50%, -50%) scale(1)';
+      }, 100);
+
+      // color change
+      bigF.style.color = `hsl(${Math.random()*360}, 100%, 70%)`;
+
+      // secret at 100
+      if (fCount === 100) {
+        secret.style.display = 'block';
+        setTimeout(() => secret.style.display = 'none', 5000);
+      }
+    }
+
+    // ── click handler ──
+    document.addEventListener('click', e => {
+      pressF(e.clientX, e.clientY);
+    });
+
+    // ── keyboard F handler ──
+    document.addEventListener('keydown', e => {
+      if (e.key === 'f' || e.key === 'F') {
+        pressF(Math.random() * window.innerWidth, Math.random() * window.innerHeight);
+      }
+    });
+
+    // ── ambient chaos (random stuff happens every few seconds) ──
+    setInterval(() => {
+      const roll = Math.random();
+      if (roll < 0.3) {
+        // spawn random F
+        spawnF();
+      }
+      if (roll < 0.1) {
+        // random particle burst
+        const x = Math.random() * canvas.width;
+        const y = Math.random() * canvas.height;
+        for (let i = 0; i < 10; i++) {
+          particles.push(new Particle(x, y));
+        }
+      }
+      if (roll < 0.05) {
+        // random screen effect
+        const x = Math.random() * window.innerWidth;
+        const y = Math.random() * window.innerHeight;
+        chaosText(chaosPhrases[Math.floor(Math.random() * chaosPhrases.length)], x, y);
+      }
+    }, 2000);
+
+    // ── mouse trail particles ──
+    document.addEventListener('mousemove', e => {
+      if (Math.random() < 0.3) {
+        particles.push(new Particle(e.clientX, e.clientY, `hsl(${Math.random()*360}, 100%, 60%)`));
+      }
+    });
+
+    // ── hidden: type "ff" for double F effect ──
+    let typedBuffer = '';
+    document.addEventListener('keydown', e => {
+      if (e.key.length === 1) {
+        typedBuffer += e.key.toLowerCase();
+        if (typedBuffer.length > 5) typedBuffer = typedBuffer.slice(-5);
+        if (typedBuffer.includes('ff')) {
+          typedBuffer = '';
+          // DOUBLE F CHAOS
+          for (let i = 0; i < 50; i++) {
+            setTimeout(() => {
+              const x = Math.random() * window.innerWidth;
+              const y = Math.random() * window.innerHeight;
+              particles.push(new Particle(x, y));
+              chaosText('FF', x, y);
+            }, i * 20);
+          }
+          screenShake();
+          bigFEffect();
+        }
+      }
+    });
+  </script>
+</body>
+</html>
